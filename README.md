@@ -9,10 +9,9 @@ The official documentation identifies these endpoints:
 - `GET /api/v4/servers/{SERVER_ID}/events` returns an object containing `postedEvents`.
 - `GET /api/v4/events/{EVENT_ID}` returns full event data.
 - Full events contain `id`, `title`, `channelId`, `startTime` (Unix seconds), and `signUps`.
-- Signup objects document `userId` as the Discord user ID.
-- The Advanced documentation documents the logical categories `signed`, `bench`, `late`, and `tentative`; the parser also recognizes `absent` from the API export categories supplied for this project.
+- Signup objects contain `userId` as the Discord user ID and `className` as the signup/class value. In the verified event response, `className` values `Tentative`, `Bench`, `Late`, and `Absence` identify those categories; ordinary class names such as `Tank` and `Healer` are regular `signed` signups. The `status` field (`primary`, for example) is placement metadata and is not used as the signup category.
 
-The public documentation does not name the JSON property that stores the logical signup category. The parser therefore discovers it from the payload by finding exactly one property whose values are documented categories. If it cannot do so, it fails closed and asks for diagnostic output instead of guessing `status` or treating `queued` as `tentative`.
+The parser uses this verified `className` mapping and fails closed if `userId` or `className` is missing. It never treats `status` or `queued` as Tentative.
 
 ## Setup
 

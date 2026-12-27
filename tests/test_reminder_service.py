@@ -16,7 +16,7 @@ class FakeApi:
         return {
             "id": "event", "title": "Raid", "channelId": "channel",
             "startTime": (datetime.now(timezone.utc) + timedelta(hours=11)).timestamp(),
-            "signUps": [{"userId": "1", "signupType": "tentative"}, {"userId": "2", "signupType": "signed"}],
+            "signUps": [{"userId": "1", "className": "Tentative", "status": "primary"}, {"userId": "2", "className": "Warrior", "status": "primary"}],
         }
 
 

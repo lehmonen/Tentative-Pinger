@@ -6,7 +6,19 @@ from raid_reminder.event_processor import Event, SignupSchemaError, parse_signup
 
 
 def payload(categories):
-    return {"signUps": [{"userId": str(index), "signupType": category} for index, category in enumerate(categories)]}
+    class_names = {
+        "signed": "Warrior",
+        "late": "Late",
+        "tentative": "Tentative",
+        "bench": "Bench",
+        "absent": "Absence",
+    }
+    return {
+        "signUps": [
+            {"userId": str(index), "className": class_names[category], "status": "primary"}
+            for index, category in enumerate(categories)
+        ]
+    }
 
 
 def test_all_documented_signup_categories_are_parsed():
@@ -19,8 +31,7 @@ def test_only_tentative_users_are_selected():
 
 
 def test_queued_is_not_a_tentative_category():
-    with pytest.raises(SignupSchemaError):
-        parse_signups(payload(["queued"]))
+    assert tentative_user_ids({"signUps": [{"userId": "1", "className": "Queued", "status": "primary"}]}) == []
 
 
 def test_empty_signups_are_valid_and_have_no_tentative_users():
@@ -29,7 +40,12 @@ def test_empty_signups_are_valid_and_have_no_tentative_users():
 
 def test_category_property_must_be_unambiguous():
     with pytest.raises(SignupSchemaError):
-        parse_signups({"signUps": [{"userId": "1", "a": "tentative", "b": "bench"}]})
+        parse_signups({"signUps": [{"userId": "1", "status": "tentative"}]})
+
+
+def test_status_is_not_used_as_signup_category():
+    payload_data = {"signUps": [{"userId": "1", "className": "Warrior", "status": "tentative"}]}
+    assert tentative_user_ids(payload_data) == []
 
 
 def test_reminder_windows_use_utc():

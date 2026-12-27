@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Iterable
+from typing import Any
 
 
 SIGNUP_CATEGORIES = frozenset({"signed", "late", "tentative", "bench", "absent"})
+DEFAULT_SIGNUP_CATEGORIES = frozenset({"late", "tentative", "bench", "absence", "absent"})
 
 
 class SignupSchemaError(ValueError):
@@ -26,49 +27,37 @@ class Event:
     channel_id: str
 
 
-def _category_keys(signups: Iterable[dict[str, Any]]) -> set[str]:
-    keys: set[str] = set()
-    for signup in signups:
-        for key, value in signup.items():
-            if isinstance(value, str) and value.lower() in SIGNUP_CATEGORIES:
-                keys.add(key)
-    return keys
+def parse_signups(event_payload: dict[str, Any]) -> list[Signup]:
+    """Parse the verified Raid-Helper signup schema.
 
-
-def parse_signups(event_payload: dict[str, Any], category_key: str | None = None) -> list[Signup]:
-    """Parse signups without assuming the category property's name.
-
-    The category key is discovered only when exactly one property contains the
-    documented category values. A caller may pass a key after verifying it in
-    diagnostic output. ``userId`` is the documented Discord ID property.
+    ``className`` contains the signup category for default categories such as
+    Tentative, Bench, Late, and Absence. Other class names represent regular
+    signed users. ``status`` is deliberately ignored because it describes
+    placement (for example ``primary``), not the signup category.
     """
     raw_signups = event_payload.get("signUps")
     if not isinstance(raw_signups, list) or not all(isinstance(item, dict) for item in raw_signups):
         raise SignupSchemaError("Expected event.signUps to be an array of objects")
     if not raw_signups:
         return []
-    if category_key is None:
-        keys = _category_keys(raw_signups)
-        if len(keys) != 1:
-            raise SignupSchemaError(
-                "Could not determine a unique signup category property; "
-                f"observed candidate properties: {sorted(keys)}. Run diagnostic mode."
-            )
-        category_key = next(iter(keys))
     result: list[Signup] = []
     for index, raw in enumerate(raw_signups):
         user_id = raw.get("userId")
-        category = raw.get(category_key)
+        class_name = raw.get("className")
         if not isinstance(user_id, str) or not user_id:
             raise SignupSchemaError(f"signUps[{index}].userId is missing or not a string")
-        if not isinstance(category, str) or category.lower() not in SIGNUP_CATEGORIES:
-            raise SignupSchemaError(f"signUps[{index}].{category_key} is not a documented signup category")
+        if not isinstance(class_name, str) or not class_name:
+            raise SignupSchemaError(f"signUps[{index}].className is missing or not a string")
+        normalized_class = class_name.casefold()
+        category = "absent" if normalized_class == "absence" else normalized_class
+        if category not in DEFAULT_SIGNUP_CATEGORIES:
+            category = "signed"
         result.append(Signup(user_id=user_id, category=category.lower()))
     return result
 
 
-def tentative_user_ids(event_payload: dict[str, Any], category_key: str | None = None) -> list[str]:
-    return [signup.user_id for signup in parse_signups(event_payload, category_key) if signup.category == "tentative"]
+def tentative_user_ids(event_payload: dict[str, Any]) -> list[str]:
+    return [signup.user_id for signup in parse_signups(event_payload) if signup.category == "tentative"]
 
 
 def parse_event(payload: dict[str, Any]) -> Event:

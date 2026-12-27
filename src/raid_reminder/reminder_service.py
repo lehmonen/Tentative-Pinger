@@ -35,8 +35,10 @@ class ReminderService:
             except Exception:
                 LOGGER.exception("Skipping malformed event %r", event_id)
                 continue
-            for interval in self.intervals:
-                if not reminder_due(event, now, interval) or self.database.was_sent(event.event_id, interval):
+            ordered_intervals = sorted(set(self.intervals), reverse=True)
+            for index, interval in enumerate(ordered_intervals):
+                next_interval = ordered_intervals[index + 1] if index + 1 < len(ordered_intervals) else 0
+                if not reminder_due(event, now, interval, next_interval) or self.database.was_sent(event.event_id, interval):
                     continue
                 try:
                     fresh_payload = self.api.get_event(event.event_id)

@@ -1,6 +1,6 @@
 # Raid-Helper Tentative Reminder Bot
 
-This service checks Raid-Helper events and reminds users whose current signup category is exactly `tentative`, approximately 24 and 12 hours before a raid. It uses the Raid-Helper REST API, a Discord webhook, and persistent reminder history. It is dry-run by default.
+This service checks Raid-Helper events and reminds users whose current signup category is exactly `tentative`, approximately 24 and 8 hours before a raid. It uses the Raid-Helper REST API, a Discord webhook, and persistent reminder history. Production sending is enabled by default; set `DRY_RUN=true` when testing without delivery.
 
 ## Verified integration facts
 
@@ -30,11 +30,11 @@ Run the diagnostic mode first:
 PYTHONPATH=src python -m raid_reminder.main --diagnostic > event-samples.json
 ```
 
-Review the redacted output and confirm the parser discovers one category property. Diagnostic mode never sends Discord messages. Keep `DRY_RUN=true` while verifying.
+Review the redacted output and confirm the verified `className` mapping. Diagnostic mode never sends Discord messages. Set `DRY_RUN=true` while verifying.
 
 ## Production mode
 
-After the real event JSON has been verified, set `DRY_RUN=false` and start:
+Start the production check with `DRY_RUN=false` and:
 
 ```bash
 PYTHONPATH=src python -m raid_reminder.main
@@ -46,7 +46,7 @@ For a traditional long-running VPS process, use `python -m raid_reminder.main --
 
 ## GitHub Actions
 
-The workflow in `.github/workflows/raid-reminder.yml` runs hourly at `0 * * * *`, also supports `workflow_dispatch`, installs `requirements.txt`, and starts one reminder check. GitHub-hosted runners are ephemeral, so the local SQLite file cannot be used for production history across runs. Configure a persistent PostgreSQL database, such as Supabase, and store its connection string in the `DATABASE_URL` secret.
+The workflow in `.github/workflows/raid-reminder.yml` runs hourly at `0 * * * *` in the `Europe/Helsinki` timezone, also supports `workflow_dispatch`, installs `requirements.txt`, and starts one reminder check. GitHub-hosted runners are ephemeral, so the local SQLite file cannot be used for production history across runs. Configure a persistent PostgreSQL database, such as Supabase, and store its connection string in the `DATABASE_URL` secret.
 
 Add these repository secrets under **Settings → Secrets and variables → Actions → New repository secret**:
 
@@ -55,9 +55,9 @@ Add these repository secrets under **Settings → Secrets and variables → Acti
 - `DISCORD_GUILD_ID`
 - `DISCORD_CHANNEL_ID`
 - `DATABASE_URL` — Supabase/PostgreSQL connection string
-- Optional `DRY_RUN` — leave unset to use the safe default `true`
+- `DRY_RUN` — use `true` only for a no-delivery test run
 
-Keep `DRY_RUN=true` while validating. To perform a manual test, open **Actions → Raid-Helper reminder → Run workflow**. Inspect the run logs; credentials are never logged. After the real API payload and dry-run behavior are verified, set the `DRY_RUN` secret to `false` to enable webhook delivery.
+Use `DRY_RUN=true` while validating locally. To perform a production test, open **Actions → Raid-Helper reminder → Run workflow**. Inspect the run logs; credentials are never logged. The GitHub Actions workflow runs with `DRY_RUN=false` and sends successful webhook deliveries.
 
 ### Supabase setup
 

@@ -3,6 +3,7 @@ name: Raid-Helper reminder
 on:
   schedule:
     - cron: "0 * * * *"
+      timezone: "Europe/Helsinki"
   workflow_dispatch:
 
 concurrency:
@@ -33,6 +34,6 @@ jobs:
           DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
           DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DRY_RUN: ${{ secrets.DRY_RUN || 'true' }}
+          DRY_RUN: "false"
           LOG_LEVEL: INFO
         run: PYTHONPATH=src python -m raid_reminder.main

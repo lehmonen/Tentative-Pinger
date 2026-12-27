@@ -51,27 +51,27 @@ def test_status_is_not_used_as_signup_category():
 def test_reminder_windows_use_utc():
     now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
     event = Event("e", "Raid", now + timedelta(hours=23), "channel")
-    assert reminder_due(event, now, 24)
-    assert not reminder_due(event, now, 12)
+    assert reminder_due(event, now, 24, 8)
+    assert not reminder_due(event, now, 8)
 
 
-def test_twelve_hour_window():
+def test_eight_hour_window():
     now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
-    event = Event("e", "Raid", now + timedelta(hours=11), "channel")
-    assert reminder_due(event, now, 12)
-    assert not reminder_due(event, now, 24)
+    event = Event("e", "Raid", now + timedelta(hours=7), "channel")
+    assert reminder_due(event, now, 8)
+    assert not reminder_due(event, now, 24, 8)
 
 
-def test_delayed_run_does_not_send_24_hour_reminder_after_12_hour_point():
+def test_delayed_run_does_not_send_24_hour_reminder_after_8_hour_point():
     now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
-    event = Event("e", "Raid", now + timedelta(hours=11), "channel")
-    assert not reminder_due(event, now, 24)
-    assert reminder_due(event, now, 12)
+    event = Event("e", "Raid", now + timedelta(hours=7), "channel")
+    assert not reminder_due(event, now, 24, 8)
+    assert reminder_due(event, now, 8)
 
 
 def test_started_event_is_not_due_for_either_reminder():
     now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
     event = Event("e", "Raid", now - timedelta(minutes=1), "channel")
-    assert not reminder_due(event, now, 24)
-    assert not reminder_due(event, now, 12)
+    assert not reminder_due(event, now, 24, 8)
+    assert not reminder_due(event, now, 8)
 

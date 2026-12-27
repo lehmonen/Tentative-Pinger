@@ -77,10 +77,13 @@ def parse_event(payload: dict[str, Any]) -> Event:
     )
 
 
-def reminder_due(event: Event, now: datetime, interval_hours: int) -> bool:
+def reminder_due(
+    event: Event,
+    now: datetime,
+    interval_hours: int,
+    next_interval_hours: int = 0,
+) -> bool:
     now_utc = now.astimezone(timezone.utc)
     remaining = event.start_time - now_utc
-    return timedelta(0) < remaining <= timedelta(hours=interval_hours) and (
-        interval_hours == 12 or remaining > timedelta(hours=12)
-    )
+    return timedelta(hours=next_interval_hours) < remaining <= timedelta(hours=interval_hours)
 

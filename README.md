@@ -40,7 +40,7 @@ Start the production check with `DRY_RUN=false` and:
 PYTHONPATH=src python -m raid_reminder.main
 ```
 
-The default startup performs exactly one check and exits. It fetches fresh event signup data immediately before each delivery, restricts Discord mentions with `allowed_mentions`, and records successful sends in the configured database. An atomic claim plus the unique `(event_id, reminder_interval)` key prevents concurrent instances and separate executions from sending duplicates. Failed API or webhook requests do not become successful records.
+The default startup performs exactly one check and exits. It fetches fresh event signup data immediately before each delivery, restricts Discord mentions with `allowed_mentions`, and records successful sends in the configured database. Sent reminder messages are deleted three hours after delivery; the message ID and deletion time are persisted so this also works across GitHub Actions runs. An atomic claim plus the unique `(event_id, reminder_interval)` key prevents concurrent instances and separate executions from sending duplicates. Failed API or webhook requests do not become successful records.
 
 For a traditional long-running VPS process, use `python -m raid_reminder.main --loop`; it retains the five-minute polling loop.
 

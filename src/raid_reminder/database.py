@@ -28,6 +28,13 @@ class ReminderDatabase:
                 PRIMARY KEY (event_id, reminder_interval)
             )"""
         )
+        self._add_message_columns()
+
+    def _add_message_columns(self) -> None:
+        columns = {row[1] for row in self._connection.execute("PRAGMA table_info(reminder_history)")}
+        for column in ("message_id", "delete_at", "deleted_at"):
+            if column not in columns:
+                self._connection.execute(f"ALTER TABLE reminder_history ADD COLUMN {column} TEXT")
 
     def try_claim(self, event_id: str, interval: int, stale_after_seconds: int = 900) -> bool:
         now = datetime.now(timezone.utc)
@@ -55,10 +62,38 @@ class ReminderDatabase:
             self._connection.execute("ROLLBACK")
             raise
 
-    def mark_sent(self, event_id: str, interval: int) -> None:
+    def mark_sent(
+        self,
+        event_id: str,
+        interval: int,
+        message_id: str | None = None,
+        delete_at: datetime | None = None,
+    ) -> None:
         self._connection.execute(
-            "UPDATE reminder_history SET sent_at=?, status='sent' WHERE event_id=? AND reminder_interval=?",
-            (datetime.now(timezone.utc).isoformat(), event_id, interval),
+            "UPDATE reminder_history SET sent_at=?, status='sent', message_id=?, delete_at=? "
+            "WHERE event_id=? AND reminder_interval=?",
+            (
+                datetime.now(timezone.utc).isoformat(),
+                message_id,
+                delete_at.isoformat() if delete_at else None,
+                event_id,
+                interval,
+            ),
+        )
+
+    def due_for_deletion(self, now: datetime) -> list[tuple[str, str]]:
+        rows = self._connection.execute(
+            "SELECT event_id, message_id FROM reminder_history "
+            "WHERE status='sent' AND message_id IS NOT NULL AND delete_at IS NOT NULL "
+            "AND deleted_at IS NULL AND delete_at <= ?",
+            (now.astimezone(timezone.utc).isoformat(),),
+        ).fetchall()
+        return [(row[0], row[1]) for row in rows]
+
+    def mark_deleted(self, event_id: str, message_id: str) -> None:
+        self._connection.execute(
+            "UPDATE reminder_history SET deleted_at=? WHERE event_id=? AND message_id=?",
+            (datetime.now(timezone.utc).isoformat(), event_id, message_id),
         )
 
     def release_claim(self, event_id: str, interval: int) -> None:
@@ -96,6 +131,18 @@ class PostgresReminderDatabase:
                 PRIMARY KEY (event_id, reminder_interval)
             )"""
         )
+        self._add_message_columns()
+
+    def _add_message_columns(self) -> None:
+        columns = {
+            row[0]
+            for row in self._connection.execute(
+                "SELECT column_name FROM information_schema.columns WHERE table_name='reminder_history'"
+            )
+        }
+        for column in ("message_id", "delete_at", "deleted_at"):
+            if column not in columns:
+                self._connection.execute(f"ALTER TABLE reminder_history ADD COLUMN {column} TEXT")
 
     def try_claim(self, event_id: str, interval: int, stale_after_seconds: int = 900) -> bool:
         now = datetime.now(timezone.utc)
@@ -129,11 +176,38 @@ class PostgresReminderDatabase:
                     return False
             return True
 
-    def mark_sent(self, event_id: str, interval: int) -> None:
+    def mark_sent(
+        self,
+        event_id: str,
+        interval: int,
+        message_id: str | None = None,
+        delete_at: datetime | None = None,
+    ) -> None:
         self._connection.execute(
-            "UPDATE reminder_history SET sent_at=%s, status='sent' "
+            "UPDATE reminder_history SET sent_at=%s, status='sent', message_id=%s, delete_at=%s "
             "WHERE event_id=%s AND reminder_interval=%s",
-            (datetime.now(timezone.utc).isoformat(), event_id, interval),
+            (
+                datetime.now(timezone.utc).isoformat(),
+                message_id,
+                delete_at.isoformat() if delete_at else None,
+                event_id,
+                interval,
+            ),
+        )
+
+    def due_for_deletion(self, now: datetime) -> list[tuple[str, str]]:
+        rows = self._connection.execute(
+            "SELECT event_id, message_id FROM reminder_history "
+            "WHERE status='sent' AND message_id IS NOT NULL AND delete_at IS NOT NULL "
+            "AND deleted_at IS NULL AND delete_at <= %s",
+            (now.astimezone(timezone.utc).isoformat(),),
+        ).fetchall()
+        return [(row[0], row[1]) for row in rows]
+
+    def mark_deleted(self, event_id: str, message_id: str) -> None:
+        self._connection.execute(
+            "UPDATE reminder_history SET deleted_at=%s WHERE event_id=%s AND message_id=%s",
+            (datetime.now(timezone.utc).isoformat(), event_id, message_id),
         )
 
     def release_claim(self, event_id: str, interval: int) -> None:

@@ -29,6 +29,11 @@ class FakeWebhook:
         if self.fail:
             raise RuntimeError("delivery failed")
         self.messages.append((content, user_ids))
+        return f"message-{len(self.messages)}"
+
+    def delete(self, message_id):
+        self.deleted = getattr(self, "deleted", [])
+        self.deleted.append(message_id)
 
 
 def test_dry_run_does_not_send_or_record(tmp_path):
@@ -67,4 +72,37 @@ def test_separate_check_runs_share_duplicate_state(tmp_path):
     service.process_once(datetime.now(timezone.utc))
     service.process_once(datetime.now(timezone.utc))
     assert len(webhook.messages) == 1
+
+
+def test_sent_message_is_deleted_after_three_hours(tmp_path):
+    api = FakeApi()
+    database = ReminderDatabase(tmp_path / "db.sqlite3")
+    webhook = FakeWebhook()
+    service = ReminderService(api, database, webhook, "guild", "channel", (8,), dry_run=False)
+    sent_at = datetime.now(timezone.utc)
+
+    service.process_once(sent_at)
+    assert webhook.messages
+
+    service.process_once(sent_at + timedelta(hours=3, seconds=1))
+    assert webhook.deleted == ["message-1"]
+    assert database.due_for_deletion(sent_at + timedelta(hours=4)) == []
+
+
+def test_delete_failure_is_retried(tmp_path):
+    api = FakeApi()
+    database = ReminderDatabase(tmp_path / "db.sqlite3")
+    webhook = FakeWebhook()
+    service = ReminderService(api, database, webhook, "guild", "channel", (8,), dry_run=False)
+    sent_at = datetime.now(timezone.utc)
+    service.process_once(sent_at)
+
+    original_delete = webhook.delete
+    webhook.delete = lambda message_id: (_ for _ in ()).throw(RuntimeError("delete failed"))
+    service.process_once(sent_at + timedelta(hours=3, seconds=1))
+    assert database.due_for_deletion(sent_at + timedelta(hours=4)) == [("event", "message-1")]
+
+    webhook.delete = original_delete
+    service.process_once(sent_at + timedelta(hours=4))
+    assert database.due_for_deletion(sent_at + timedelta(hours=5)) == []
 

@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Any
+from datetime import datetime, timedelta, timezone
 
 from .database import ReminderDatabase
 from .discord_webhook import DiscordWebhook
@@ -26,6 +25,7 @@ class ReminderService:
 
     def process_once(self, now: datetime | None = None) -> None:
         now = now or datetime.now(timezone.utc)
+        self._delete_expired_messages(now)
         for summary in self.api.list_server_events(self.guild_id):
             event_id = summary.get("id")
             if not isinstance(event_id, str) or summary.get("channelId") != self.channel_id:
@@ -65,10 +65,21 @@ class ReminderService:
                 if not self.database.try_claim(event.event_id, interval):
                     continue
                 try:
-                    self.webhook.send(content, user_ids)
-                    self.database.mark_sent(event.event_id, interval)
+                    message_id = self.webhook.send(content, user_ids)
+                    self.database.mark_sent(event.event_id, interval, message_id, now + timedelta(hours=3))
                     LOGGER.info("Sent %sh reminder for event %s", interval, event.event_id)
                 except Exception:
                     self.database.release_claim(event.event_id, interval)
                     LOGGER.exception("Reminder delivery failed for event %s", event.event_id)
+
+    def _delete_expired_messages(self, now: datetime) -> None:
+        if self.dry_run or self.webhook is None:
+            return
+        for event_id, message_id in self.database.due_for_deletion(now):
+            try:
+                self.webhook.delete(message_id)
+                self.database.mark_deleted(event_id, message_id)
+                LOGGER.info("Deleted reminder message for event %s", event_id)
+            except Exception:
+                LOGGER.exception("Could not delete reminder message for event %s", event_id)
 

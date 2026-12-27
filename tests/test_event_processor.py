@@ -1,0 +1,61 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from raid_reminder.event_processor import Event, SignupSchemaError, parse_signups, reminder_due, tentative_user_ids
+
+
+def payload(categories):
+    return {"signUps": [{"userId": str(index), "signupType": category} for index, category in enumerate(categories)]}
+
+
+def test_all_documented_signup_categories_are_parsed():
+    result = parse_signups(payload(["signed", "late", "tentative", "bench", "absent"]))
+    assert [item.category for item in result] == ["signed", "late", "tentative", "bench", "absent"]
+
+
+def test_only_tentative_users_are_selected():
+    assert tentative_user_ids(payload(["signed", "late", "tentative", "bench", "absent"])) == ["2"]
+
+
+def test_queued_is_not_a_tentative_category():
+    with pytest.raises(SignupSchemaError):
+        parse_signups(payload(["queued"]))
+
+
+def test_empty_signups_are_valid_and_have_no_tentative_users():
+    assert tentative_user_ids({"signUps": []}) == []
+
+
+def test_category_property_must_be_unambiguous():
+    with pytest.raises(SignupSchemaError):
+        parse_signups({"signUps": [{"userId": "1", "a": "tentative", "b": "bench"}]})
+
+
+def test_reminder_windows_use_utc():
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    event = Event("e", "Raid", now + timedelta(hours=23), "channel")
+    assert reminder_due(event, now, 24)
+    assert not reminder_due(event, now, 12)
+
+
+def test_twelve_hour_window():
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    event = Event("e", "Raid", now + timedelta(hours=11), "channel")
+    assert reminder_due(event, now, 12)
+    assert not reminder_due(event, now, 24)
+
+
+def test_delayed_run_does_not_send_24_hour_reminder_after_12_hour_point():
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    event = Event("e", "Raid", now + timedelta(hours=11), "channel")
+    assert not reminder_due(event, now, 24)
+    assert reminder_due(event, now, 12)
+
+
+def test_started_event_is_not_due_for_either_reminder():
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    event = Event("e", "Raid", now - timedelta(minutes=1), "channel")
+    assert not reminder_due(event, now, 24)
+    assert not reminder_due(event, now, 12)
+

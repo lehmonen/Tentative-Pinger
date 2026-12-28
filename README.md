@@ -3,7 +3,7 @@
 ## About this project
 
 Tentative-Pinger is a personal project and a community-made companion tool for
-[Raid-Helper](https://raid-helper.dev/), created by [@jinpulol](https://github.com/jinpulol).
+[Raid-Helper](https://raid-helper.dev/), created by [@lehmonen](https://github.com/lehmonen).
 
 It monitors Raid-Helper events and sends Discord reminders to users whose
 signup category is `Tentative`, approximately 24 and 8 hours before a raid.

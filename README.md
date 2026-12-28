@@ -18,7 +18,7 @@ owners and developers. Production sending is enabled by default; set
 
 ## How it works
 
-1. GitHub Actions starts the application every 30 minutes.
+1. cron-job.org triggers the GitHub Actions workflow every 30 minutes.
 2. The application fetches upcoming events from Raid-Helper.
 3. It selects events in the configured Discord channel.
 4. It checks whether an event is within the 24-hour or 8-hour reminder window.
@@ -27,6 +27,25 @@ owners and developers. Production sending is enabled by default; set
 7. It sends one Discord webhook message mentioning those users.
 8. The delivery is recorded in SQLite or PostgreSQL to prevent duplicates.
 9. The reminder message is deleted approximately three hours after delivery.
+
+## Available execution modes
+
+The project includes several execution and storage alternatives:
+
+- **cron-job.org + GitHub Actions:** the production setup starts one check every
+  30 minutes. GitHub Actions also supports manual `workflow_dispatch` runs.
+- **One-shot local run:** `PYTHONPATH=src python -m raid_reminder.main` performs
+  one check and exits.
+- **Continuous local/VPS run:** `PYTHONPATH=src python -m raid_reminder.main --loop`
+  keeps polling continuously. The interval is controlled by
+  `POLL_INTERVAL_SECONDS`.
+- **Diagnostic mode:** `--diagnostic` or `DIAGNOSTIC_MODE=true` prints raw event
+  JSON and never sends Discord messages.
+- **Dry-run mode:** `DRY_RUN=true` processes events and shows what would be sent,
+  but does not send messages or record simulated deliveries.
+- **Database options:** local development uses SQLite when `DATABASE_URL` is
+  empty. GitHub Actions should use persistent PostgreSQL/Supabase storage by
+  setting `DATABASE_URL`.
 
 ## Verified integration facts
 
@@ -70,7 +89,7 @@ The default startup performs exactly one check and exits. It fetches fresh event
 
 For a traditional long-running VPS process, use `python -m raid_reminder.main --loop`; it retains the five-minute polling loop.
 
-## GitHub Actions
+## GitHub Actions and cron-job.org
 
 The workflow in `.github/workflows/raid-reminder.yml` is started by cron-job.org every 30 minutes and also supports manual `workflow_dispatch` runs. GitHub's built-in schedule is intentionally commented out, but the previous `3,33 * * * *` schedule in the `Europe/Helsinki` timezone is preserved in the workflow file for reference. The workflow installs `requirements.txt` and starts one reminder check. GitHub-hosted runners are ephemeral, so the local SQLite file cannot be used for production history across runs. Configure a persistent PostgreSQL database, such as Supabase, and store its connection string in the `DATABASE_URL` secret.
 

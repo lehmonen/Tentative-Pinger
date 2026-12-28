@@ -72,7 +72,7 @@ For a traditional long-running VPS process, use `python -m raid_reminder.main --
 
 ## GitHub Actions
 
-The workflow in `.github/workflows/raid-reminder.yml` runs every 30 minutes at `3` and `33` minutes past each hour (`3,33 * * * *`) in the `Europe/Helsinki` timezone, also supports `workflow_dispatch`, installs `requirements.txt`, and starts one reminder check. GitHub-hosted runners are ephemeral, so the local SQLite file cannot be used for production history across runs. Configure a persistent PostgreSQL database, such as Supabase, and store its connection string in the `DATABASE_URL` secret.
+The workflow in `.github/workflows/raid-reminder.yml` is started by cron-job.org every 30 minutes and also supports manual `workflow_dispatch` runs. GitHub's built-in schedule is intentionally commented out, but the previous `3,33 * * * *` schedule in the `Europe/Helsinki` timezone is preserved in the workflow file for reference. The workflow installs `requirements.txt` and starts one reminder check. GitHub-hosted runners are ephemeral, so the local SQLite file cannot be used for production history across runs. Configure a persistent PostgreSQL database, such as Supabase, and store its connection string in the `DATABASE_URL` secret.
 
 Add these repository secrets under **Settings → Secrets and variables → Actions → New repository secret**:
 
@@ -84,6 +84,8 @@ Add these repository secrets under **Settings → Secrets and variables → Acti
 - `DRY_RUN` — use `true` only for a no-delivery test run
 
 Use `DRY_RUN=true` while validating locally. To perform a production test, open **Actions → Raid-Helper reminder → Run workflow**. Inspect the run logs; credentials are never logged. The GitHub Actions workflow runs with `DRY_RUN=false` and sends successful webhook deliveries.
+
+Keep the cron-job.org job configured with a 30-minute interval.
 
 ### Supabase setup
 

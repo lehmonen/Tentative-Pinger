@@ -1,9 +1,12 @@
 name: Raid-Helper reminder
 
 on:
-  schedule:
-    - cron: "3,33 * * * *"
-      timezone: "Europe/Helsinki"
+  # GitHub's built-in schedule is intentionally disabled because cron-job.org
+  # triggers this workflow every 30 minutes instead.
+  # The previous schedule is preserved here for reference:
+  # schedule:
+  #   - cron: "3,33 * * * *"
+  #     timezone: "Europe/Helsinki"
   workflow_dispatch:
 
 concurrency:

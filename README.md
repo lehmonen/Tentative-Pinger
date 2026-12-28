@@ -16,6 +16,18 @@ Raid-Helper and its related services remain the property of their respective
 owners and developers. Production sending is enabled by default; set
 `DRY_RUN=true` when testing without delivery.
 
+## How it works
+
+1. GitHub Actions starts the application every 30 minutes.
+2. The application fetches upcoming events from Raid-Helper.
+3. It selects events in the configured Discord channel.
+4. It checks whether an event is within the 24-hour or 8-hour reminder window.
+5. It fetches the latest signup data immediately before sending.
+6. It selects only users whose signup category is exactly `Tentative`.
+7. It sends one Discord webhook message mentioning those users.
+8. The delivery is recorded in SQLite or PostgreSQL to prevent duplicates.
+9. The reminder message is deleted approximately three hours after delivery.
+
 ## Verified integration facts
 
 The official documentation identifies these endpoints:

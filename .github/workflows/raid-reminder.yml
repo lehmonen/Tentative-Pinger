@@ -2,7 +2,7 @@ name: Raid-Helper reminder
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "3,33 * * * *"
       timezone: "Europe/Helsinki"
   workflow_dispatch:
 

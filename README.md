@@ -46,7 +46,7 @@ For a traditional long-running VPS process, use `python -m raid_reminder.main --
 
 ## GitHub Actions
 
-The workflow in `.github/workflows/raid-reminder.yml` runs hourly at `0 * * * *` in the `Europe/Helsinki` timezone, also supports `workflow_dispatch`, installs `requirements.txt`, and starts one reminder check. GitHub-hosted runners are ephemeral, so the local SQLite file cannot be used for production history across runs. Configure a persistent PostgreSQL database, such as Supabase, and store its connection string in the `DATABASE_URL` secret.
+The workflow in `.github/workflows/raid-reminder.yml` runs every 30 minutes at `3` and `33` minutes past each hour (`3,33 * * * *`) in the `Europe/Helsinki` timezone, also supports `workflow_dispatch`, installs `requirements.txt`, and starts one reminder check. GitHub-hosted runners are ephemeral, so the local SQLite file cannot be used for production history across runs. Configure a persistent PostgreSQL database, such as Supabase, and store its connection string in the `DATABASE_URL` secret.
 
 Add these repository secrets under **Settings → Secrets and variables → Actions → New repository secret**:
 

@@ -1,6 +1,20 @@
 # Raid-Helper Tentative Reminder Bot
 
-This service checks Raid-Helper events and reminds users whose current signup category is exactly `tentative`, approximately 24 and 8 hours before a raid. It uses the Raid-Helper REST API, a Discord webhook, and persistent reminder history. Production sending is enabled by default; set `DRY_RUN=true` when testing without delivery.
+## About this project
+
+Tentative-Pinger is a personal project and a community-made companion tool for
+[Raid-Helper](https://raid-helper.dev/), created by [@jinpulol](https://github.com/jinpulol).
+
+It monitors Raid-Helper events and sends Discord reminders to users whose
+signup category is `Tentative`, approximately 24 and 8 hours before a raid.
+
+This project is independent and is not affiliated with or officially endorsed
+by Raid-Helper. It uses the Raid-Helper API to complement the existing event
+and signup management workflow.
+
+Raid-Helper and its related services remain the property of their respective
+owners and developers. Production sending is enabled by default; set
+`DRY_RUN=true` when testing without delivery.
 
 ## Verified integration facts
 
@@ -104,4 +118,9 @@ Enable it with `sudo systemctl daemon-reload && sudo systemctl enable --now raid
 - A schema error means the event JSON did not expose one unambiguous category property. Run diagnostic mode and provide a redacted `signUps` sample before changing the parser.
 - Webhook failures are logged and the reminder remains eligible for retry.
 - GitHub Actions duplicate behavior requires `DATABASE_URL`; without it, each ephemeral runner starts with a new empty SQLite database.
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE)
+file for details.
 
